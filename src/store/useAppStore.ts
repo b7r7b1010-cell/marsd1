@@ -194,7 +194,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       badges: s.badges.map((b) => (b.id === badgeId ? { ...b, earned: true } : b)),
       xp: s.xp + target.xp,
     }));
-    get().pushToast(`حصلت على وسام: ${target.title} (+${target.xp} XP)`, 'success');
+    get().pushToast(`حصلت على وسام: ${target.title} (+${target.xp} نقطة تميّز)`, 'success');
   },
 
   incrementTrapsBroken: () => {

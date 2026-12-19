@@ -6,7 +6,6 @@ import { fetchPublicSettings, recordVisitCloud } from '../services/supabase';
 import { dispatchBagEmail, type DispatchEmailResult } from '../services/mailer';
 import { useAppStore } from '../store/useAppStore';
 import { sanitizeUrl } from '../utils/math';
-import { StudentBar } from '../components/StudentBar';
 
 const QUICK_DOMAINS = ['@gmail.com', '@stu.moe.gov.sa', '@outlook.sa'];
 
@@ -73,17 +72,15 @@ export function BagsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 scroll-mt-24">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
           مكتبة الحقائب التدريبية وإرسال البريد
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-          اختر الحقائب المناسبة لإرسالها إلى بريدك مع إيصال حالة تسليم صادق وشفاف.
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+          اختر الحقائب المناسبة لإرسالها إلى بريدك مع بيان واضح لحالة التسليم.
         </p>
       </div>
-
-      <StudentBar compact />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {bags.map((bag) => {
@@ -196,10 +193,10 @@ export function BagsView() {
             <div>
               <div className="font-bold">
                 {receipt.status === 'delivered'
-                  ? 'حالة التسليم: تم التسليم المؤكد (delivered)'
+                  ? 'حالة التسليم: تم التسليم بنجاح'
                   : receipt.status === 'queued_unverified'
-                    ? 'حالة التسليم: في قائمة الانتظار — غير مؤكد (queued_unverified)'
-                    : 'حالة التسليم: فشل الإرسال (failed)'}
+                    ? 'حالة التسليم: الطلب قيد الانتظار (غير مؤكد بعد)'
+                    : 'حالة التسليم: تعذّر الإرسال'}
               </div>
               <div className="text-xs mt-1 leading-relaxed">{receipt.detail}</div>
             </div>

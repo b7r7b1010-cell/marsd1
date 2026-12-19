@@ -25,9 +25,16 @@ import {
   XCircle,
   Loader2,
   Send,
+  Layers,
+  BookOpen,
+  Compass,
+  FlaskConical,
 } from 'lucide-react';
 import { BUILTIN_QUESTIONS, filterQuestionsByTrack } from '../data';
 import { DEFAULT_BAGS } from '../data/duelCards';
+import { MUFAKKIR_BANK } from '../data/mufakkirBank';
+import { QUDURAT_BANK } from '../data/quduratBank';
+import { TAHSILI_BANK } from '../data/tahsiliBank';
 import { useAppStore } from '../store/useAppStore';
 import {
   createSharedReportCloud,
@@ -43,7 +50,6 @@ import { playSfx, speakArabic } from '../utils/runtime';
 import { MathText } from '../components/MathText';
 import { GeometrySvg } from '../components/GeometrySvg';
 import { VectorScratchpad } from '../components/VectorScratchpad';
-import { StudentBar } from '../components/StudentBar';
 import type { AiTrapTutorResponse, ShuffledQuestion, TrackId } from '../types';
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
@@ -258,74 +264,151 @@ export function DiagnosticView() {
     );
   };
 
-  // Setup Screen
+  // Setup Screen — compact 2-column above-the-fold layout
   if (!quiz && !finished) {
+    const trackCards: {
+      id: TrackId;
+      label: string;
+      desc: string;
+      count: number;
+      icon: typeof Layers;
+    }[] = [
+      {
+        id: 'all',
+        label: 'التشخيصي الشامل',
+        desc: 'مزيج متوازن من الكمي واللفظي والتحصيلي.',
+        count: allQuestions.length,
+        icon: Layers,
+      },
+      {
+        id: 'mufakkir',
+        label: 'تجميعات ورقي المفكر',
+        desc: 'مقارنات كمية وهندسة واستيعاب مقروء.',
+        count: MUFAKKIR_BANK.length,
+        icon: Compass,
+      },
+      {
+        id: 'qudurat',
+        label: 'القدرات العامة',
+        desc: 'النسب والتناظر اللفظي والخطأ السياقي.',
+        count: QUDURAT_BANK.length,
+        icon: BookOpen,
+      },
+      {
+        id: 'tahsili',
+        label: 'التحصيلي العلمي',
+        desc: 'رياضيات وفيزياء وكيمياء وأحياء.',
+        count: TAHSILI_BANK.length,
+        icon: FlaskConical,
+      },
+    ];
+
+    const selectedTrackMeta = trackCards.find((t) => t.id === track) || trackCards[0];
+
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-5 scroll-mt-24">
         <div className="space-y-1">
+          <div className="text-xs font-bold text-[#166970] dark:text-[#7fd4db]">
+            الاختبارات التشخيصية · المرحلة الأولى
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
             الاختبار التشخيصي الذكي
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            خوارزمية خلط عادل Fisher-Yates مع تثبيت ترتيب المقارنات الكمية، وعرض KaTeX ورسوم SVG هندسية.
+            أسئلة متجددة بخلط عادل للخيارات مع عرض واضح للمعادلات والرسوم الهندسية.
           </p>
         </div>
 
-        <StudentBar />
-
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-6 space-y-6">
-          <div>
-            <div className="text-sm font-bold text-slate-900 dark:text-white mb-3">اختر المسار</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[
-                { id: 'all' as const, label: 'شامل' },
-                { id: 'mufakkir' as const, label: 'ورقي المفكر' },
-                { id: 'qudurat' as const, label: 'القدرات العامة' },
-                { id: 'tahsili' as const, label: 'التحصيلي العلمي' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTrack(t.id)}
-                  className={`min-h-[52px] px-4 rounded-xl border text-sm font-bold transition-colors ${
-                    track === t.id
-                      ? 'bg-[#166970] text-white border-[#166970]'
-                      : 'bg-slate-50 dark:bg-[#0b1416] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#166970]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Right Column: Compact Track Cards */}
+          <section className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-3.5">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">اختر المسار التدريبي</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {trackCards.map((t) => {
+                const Icon = t.icon;
+                const active = track === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTrack(t.id)}
+                    className={`text-right rounded-xl border p-4 transition-colors flex items-start gap-3 ${
+                      active
+                        ? 'border-[#166970] bg-[#eef7f8] dark:bg-[#132c30] ring-1 ring-[#166970]'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0b1416] hover:border-[#166970]'
+                    }`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                        active
+                          ? 'bg-[#166970] text-white'
+                          : 'bg-white dark:bg-[#101d21] border border-slate-200 dark:border-slate-700 text-[#166970] dark:text-[#7fd4db]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                          {t.label}
+                        </span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#101d21] border border-slate-200 dark:border-slate-700 text-[#0f5257] dark:text-[#7fd4db] tabular-nums shrink-0">
+                          {t.count}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug truncate">
+                        {t.desc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <div className="text-sm font-bold text-slate-900 dark:text-white mb-3">عدد الأسئلة</div>
-            <div className="flex gap-3">
-              {([5, 8] as const).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setQuestionCount(n)}
-                  className={`min-h-[48px] px-6 rounded-xl border text-sm font-bold transition-colors ${
-                    questionCount === n
-                      ? 'bg-[#d4af37] text-[#0a383c] border-[#d4af37]'
-                      : 'bg-slate-50 dark:bg-[#0b1416] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  {n} أسئلة
-                </button>
-              ))}
+          {/* Left Column: Question Count & Primary CTA (Always Above the Fold) */}
+          <section className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-4">
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">عدد الأسئلة</h2>
+              <div className="grid grid-cols-2 gap-2.5">
+                {([5, 8] as const).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setQuestionCount(n)}
+                    className={`min-h-[46px] px-4 rounded-xl border text-sm font-bold transition-colors tabular-nums ${
+                      questionCount === n
+                        ? 'bg-[#166970] text-white border-[#166970]'
+                        : 'bg-slate-50 dark:bg-[#0b1416] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#166970]'
+                    }`}
+                  >
+                    {n} أسئلة
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={startQuiz}
-            className="w-full min-h-[54px] rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white font-bold text-base transition-colors"
-          >
-            ابدأ الاختبار التشخيصي
-          </button>
+            <div className="rounded-xl bg-slate-50 dark:bg-[#0b1416] border border-slate-200 dark:border-slate-800 p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-white">
+                {selectedTrackMeta.label} · <span className="tabular-nums">{questionCount}</span> أسئلة
+              </div>
+              <div>تقرير مهارات فوري مع خطة علاجية لمدة 7 أيام.</div>
+            </div>
+
+            <button
+              type="button"
+              onClick={startQuiz}
+              className="w-full min-h-[52px] rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white font-bold text-base transition-colors"
+            >
+              ابدأ الاختبار
+            </button>
+
+            <p className="text-[11px] text-center text-slate-500 dark:text-slate-400">
+              {student.name
+                ? `الجلسة الحالية: ${student.name} (${student.classSection})`
+                : 'يمكنك تسجيل اسمك من أعلى الصفحة لإظهاره في التقرير.'}
+            </p>
+          </section>
         </div>
       </div>
     );
@@ -362,7 +445,7 @@ export function DiagnosticView() {
               تقرير التشخيص · {student.name || 'طالب المرصد'} · {student.grade} ({student.classSection})
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold">
-              نتيجتك: <span className="tabular-nums">{lastDiagnostic.scorePercent}%</span>
+              نتيجتك: <bdi dir="ltr" className="tabular-nums">{lastDiagnostic.scorePercent}%</bdi>
             </h1>
             <p className="text-sm text-[#e4f2f3] mt-1 tabular-nums">
               أجبت بشكل صحيح على {lastDiagnostic.correctCount} من أصل {lastDiagnostic.total} أسئلة.
@@ -545,7 +628,7 @@ export function DiagnosticView() {
                 onClick={() => setCurrentIndex(idx)}
                 className={`w-9 h-9 rounded-lg text-xs font-bold tabular-nums border transition-colors ${
                   idx === currentIndex
-                    ? 'border-[#d4af37] bg-[#d4af37] text-[#0a383c]'
+                    ? 'border-[#166970] bg-[#166970] text-white'
                     : right
                       ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
                       : wrong
@@ -564,7 +647,7 @@ export function DiagnosticView() {
       <div className={`grid grid-cols-1 ${currentQ.passage || showScratchpad ? 'lg:grid-cols-12' : ''} gap-5`}>
         {currentQ.passage && (
           <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#fcf8eb] dark:bg-[#1a1810] p-5 leading-loose text-slate-800 dark:text-slate-200">
-            <div className="text-xs font-bold text-[#8a6d14] dark:text-[#e7c85c] mb-2">نص استيعاب المقروء</div>
+            <div className="text-xs font-bold text-[#7a5e08] dark:text-[#f0d36e] mb-2">نص استيعاب المقروء</div>
             <p className="text-sm sm:text-base">{currentQ.passage}</p>
           </div>
         )}
@@ -586,7 +669,7 @@ export function DiagnosticView() {
                   type="button"
                   onClick={handleHint}
                   disabled={hintLoading}
-                  className="min-h-[40px] px-3 rounded-lg border border-[#d4af37] text-xs font-bold inline-flex items-center gap-1.5 text-[#8a6d14] dark:text-[#f3e3a3] hover:bg-[#fcf8eb] dark:hover:bg-[#231e0f]"
+                  className="min-h-[40px] px-3 rounded-lg border border-[#d4af37] text-xs font-bold inline-flex items-center gap-1.5 text-[#7a5e08] dark:text-[#f0d36e] hover:bg-[#fcf8eb] dark:hover:bg-[#231e0f]"
                 >
                   {hintLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
                   تلميح ذكي
@@ -618,7 +701,7 @@ export function DiagnosticView() {
           {/* Socratic Hint Box */}
           {currentHint && (
             <div className="rounded-xl border border-[#e6cf85] dark:border-[#6e5a1d] bg-[#fcf8eb] dark:bg-[#201a0d] p-4 text-sm text-slate-800 dark:text-slate-200">
-              <div className="font-bold text-[#8a6d14] dark:text-[#e7c85c] mb-1">خطوة تفكير أولى (دون كشف الإجابة):</div>
+              <div className="font-bold text-[#7a5e08] dark:text-[#f0d36e] mb-1">خطوة تفكير أولى (دون كشف الإجابة):</div>
               <MathText text={currentHint} />
             </div>
           )}
@@ -725,7 +808,7 @@ export function DiagnosticView() {
                     <MathText text={currentTutor.easyExplanation} />
                   </div>
                   <div className="p-3 rounded-lg bg-[#fcf8eb] dark:bg-[#231d0c] border border-[#e6cf85] dark:border-[#6e5a1d]">
-                    <div className="font-bold text-[#8a6d14] dark:text-[#e7c85c] mb-0.5">اختصار قياس الذهني في 10 ثوانٍ:</div>
+                    <div className="font-bold text-[#7a5e08] dark:text-[#f0d36e] mb-0.5">اختصار قياس الذهني في 10 ثوانٍ:</div>
                     <MathText text={currentTutor.tenSecondShortcut} />
                   </div>
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">

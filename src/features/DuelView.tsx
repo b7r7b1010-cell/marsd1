@@ -80,13 +80,13 @@ export function DuelView() {
   const card = DUEL_CARDS[cardIdx];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
             حلبة التحدي الثنائية (ساعة الشطرنج)
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
             منافسة مباشرة بين طالبين · دقيقة ونصف لكل لاعب · 22 بطاقة من المفكر والقدرات والتحصيلي.
           </p>
         </div>
@@ -179,7 +179,7 @@ export function DuelView() {
         <button
           type="button"
           onClick={() => setShowAns((v) => !v)}
-          className="min-h-[48px] px-5 rounded-xl border border-[#d4af37] text-[#8a6d14] dark:text-[#f3e3a3] font-bold text-sm inline-flex items-center gap-2"
+          className="min-h-[48px] px-5 rounded-xl border border-[#d4af37] text-[#7a5e08] dark:text-[#f0d36e] font-bold text-sm inline-flex items-center gap-2"
         >
           {showAns ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           {showAns ? 'إخفاء الحل' : 'إظهار الحل والاختصار'}

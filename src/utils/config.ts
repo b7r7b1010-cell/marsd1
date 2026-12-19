@@ -27,9 +27,18 @@ export const CLASS_SECTIONS = [
   '3/1', '3/2', '3/3', '3/4',
 ] as const;
 
-export const UNIVERSITY_TEMPLATES = [
+export interface UniversityTemplate {
+  id: string;
+  name: string;
+  acronym?: string;
+  school: number;
+  qudurat: number;
+  tahsili: number;
+}
+
+export const UNIVERSITY_TEMPLATES: readonly UniversityTemplate[] = [
   { id: 'health_eng', name: 'الصحي / الهندسي', school: 30, qudurat: 30, tahsili: 40 },
-  { id: 'kfupm', name: 'نموذج KFUPM', school: 20, qudurat: 30, tahsili: 50 },
+  { id: 'kfupm', name: 'نموذج جامعة البترول', acronym: 'KFUPM', school: 20, qudurat: 30, tahsili: 50 },
   { id: 'kau', name: 'جامعة الملك عبدالعزيز', school: 40, qudurat: 30, tahsili: 30 },
   { id: 'admin_arts', name: 'إداري / نظري', school: 50, qudurat: 50, tahsili: 0 },
 ] as const;

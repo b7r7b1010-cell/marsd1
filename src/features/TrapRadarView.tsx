@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Radar, RotateCcw, CheckCircle2, XCircle, Layers } from 'lucide-react';
+import { Radar, RotateCcw, CheckCircle2, XCircle, Layers, AlertTriangle } from 'lucide-react';
 import { BUILTIN_QUESTIONS, findTrapQuestions } from '../data';
 import { fetchTopTraps } from '../services/supabase';
 import { useAppStore } from '../store/useAppStore';
@@ -9,6 +9,23 @@ import { playSfx } from '../utils/runtime';
 import { MathText } from '../components/MathText';
 import { GeometrySvg } from '../components/GeometrySvg';
 import type { ShuffledQuestion } from '../types';
+
+function inferSkillTag(trapName: string): { label: string; className: string } {
+  const name = trapName.toLowerCase();
+  if (/سرع|زمن|تناسب|عمر|زيادة|تخفيض|جذر/.test(name)) {
+    return { label: 'كمي', className: 'bg-[#eef7f8] text-[#0f5257] dark:bg-[#153439] dark:text-[#7fd4db]' };
+  }
+  if (/قطر|مساحة|محيط|زاو|دائر|مثلث|هندس/.test(name)) {
+    return { label: 'هندسة', className: 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300' };
+  }
+  if (/تناظر|سياق|لفظ|جمل|مقروء/.test(name)) {
+    return { label: 'لفظي', className: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' };
+  }
+  if (/ph|كيم|فيز|أحياء|اشتق|تفاضل|طرح من 7/.test(name)) {
+    return { label: 'تحصيلي', className: 'bg-violet-50 text-violet-800 dark:bg-violet-950/50 dark:text-violet-300' };
+  }
+  return { label: 'مهارة قياس', className: 'bg-[#fcf8eb] text-[#7a5e08] dark:bg-[#231d0c] dark:text-[#f0d36e]' };
+}
 
 export function TrapRadarView() {
   const trapFocus = useAppStore((s) => s.trapFocus);
@@ -30,7 +47,6 @@ export function TrapRadarView() {
     staleTime: 60_000,
   });
 
-  // Accurate openTrapDrill matching exact traps in bank (never silently falling back to index 0)
   const openTrapDrill = (trapName: string) => {
     const matched = findTrapQuestions(BUILTIN_QUESTIONS, trapName);
     if (matched.length === 0) {
@@ -65,22 +81,24 @@ export function TrapRadarView() {
   const activeQ = drill ? drill[drillIdx] : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-            رادار فخاخ التسرع والتكرار المتباعد
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            تدرّب على أكثر الفخاخ تكراراً في المدرسة أو راجع بطاقات صندوق لايتنر (1 → 3 → 7 أيام).
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            رادار فخاخ التسرع وصندوق المراجعة
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+            تدرّب مباشرة على الفخاخ المتكررة في قياس أو راجع بطاقات أخطائك السابقة.
           </p>
         </div>
-        <div className="flex gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#101d21]">
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#101d21] border border-slate-200 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setTab('radar')}
-            className={`min-h-[42px] px-4 rounded-lg text-sm font-bold transition-colors ${
-              tab === 'radar' ? 'bg-white dark:bg-[#166970] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'
+            className={`min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+              tab === 'radar'
+                ? 'bg-[#166970] text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             رادار الفخاخ
@@ -88,21 +106,26 @@ export function TrapRadarView() {
           <button
             type="button"
             onClick={() => setTab('leitner')}
-            className={`min-h-[42px] px-4 rounded-lg text-sm font-bold transition-colors ${
-              tab === 'leitner' ? 'bg-white dark:bg-[#166970] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'
+            className={`min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-bold transition-colors tabular-nums ${
+              tab === 'leitner'
+                ? 'bg-[#166970] text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            صندوق لايتنر ({leitnerDeck.length})
+            صندوق المراجعة ({leitnerDeck.length})
           </button>
         </div>
       </div>
 
-      {/* Active Drill Modal/Card */}
+      {/* Active Drill Card */}
       {activeQ && (
-        <div className="rounded-2xl border-2 border-[#d4af37] bg-white dark:bg-[#101d21] p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-sm font-bold text-[#8a6d14] dark:text-[#e7c85c]">
-              تمرين كسر فخ: {drillTrap} ({drillIdx + 1}/{drill!.length})
+        <div className="rounded-2xl border-2 border-[#166970] bg-white dark:bg-[#101d21] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-bold text-[#7a5e08] dark:text-[#f0d36e] inline-flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                تمرين كسر فخ: {drillTrap} (<span className="tabular-nums">{drillIdx + 1}/{drill!.length}</span>)
+              </span>
             </div>
             <button
               type="button"
@@ -130,7 +153,7 @@ export function TrapRadarView() {
                     playSfx(right ? 'correct' : 'wrong', muted);
                     if (right) incrementTrapsBroken();
                   }}
-                  className={`min-h-[52px] p-3.5 rounded-xl border text-right flex items-center justify-between gap-2 font-medium ${
+                  className={`min-h-[52px] p-3.5 rounded-xl border text-right flex items-center justify-between gap-2 font-medium transition-colors ${
                     done && right
                       ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40'
                       : done && picked === idx && !right
@@ -166,30 +189,47 @@ export function TrapRadarView() {
       )}
 
       {tab === 'radar' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {displayTraps.map((t, idx) => (
-            <div
-              key={t.trap_name}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 flex items-center justify-between gap-4"
-            >
-              <div className="min-w-0">
-                <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  المرتبة #{idx + 1} · {t.hit_count} وقوع مرصود
-                </div>
-                <div className="text-base font-bold text-slate-900 dark:text-white mt-1">
-                  {t.trap_name}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => openTrapDrill(t.trap_name)}
-                className="min-h-[48px] px-4 rounded-xl bg-[#eef7f8] dark:bg-[#153439] text-[#0f5257] dark:text-[#7fd4db] hover:bg-[#166970] hover:text-white font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors"
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {displayTraps.map((t, idx) => {
+            const skill = inferSkillTag(t.trap_name);
+            return (
+              <div
+                key={t.trap_name}
+                className="rounded-xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-[#d4af37] bg-white dark:bg-[#101d21] p-4 flex items-center justify-between gap-3 transition-colors hover:border-[#166970]"
               >
-                <Radar className="w-4 h-4" />
-                كسر الفخ
-              </button>
-            </div>
-          ))}
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                      المركز {idx + 1}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${skill.className}`}>
+                      {skill.label}
+                    </span>
+                    {t.hit_count > 0 ? (
+                      <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                        {t.hit_count} حالة مسجّلة
+                      </span>
+                    ) : (
+                      <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        فخ متكرر في قياس
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
+                    {t.trap_name}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openTrapDrill(t.trap_name)}
+                  className="min-h-[42px] px-3.5 rounded-xl bg-[#eef7f8] dark:bg-[#153439] text-[#0f5257] dark:text-[#7fd4db] hover:bg-[#166970] hover:text-white font-bold text-xs inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
+                >
+                  <Radar className="w-4 h-4" />
+                  كسر الفخ
+                </button>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-4">
@@ -197,14 +237,19 @@ export function TrapRadarView() {
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-10 text-center text-slate-500 dark:text-slate-400">
               <Layers className="w-10 h-10 mx-auto mb-3 opacity-50" />
               <div className="font-bold text-slate-900 dark:text-white">صندوق المراجعة فارغ حالياً</div>
-              <p className="text-sm mt-1">أي سؤال تخطئ فيه في الاختبار التشخيصي سيُضاف هنا تلقائياً لمراجعته بعد 1 → 3 → 7 أيام.</p>
+              <p className="text-sm mt-1">
+                أي سؤال تخطئ فيه في الاختبار التشخيصي سيُضاف هنا تلقائياً لمراجعته بعد 1 ← 3 ← 7 أيام.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {leitnerDeck.map((card) => (
-                <div key={card.questionId} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-3">
+                <div
+                  key={card.questionId}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-3"
+                >
                   <div className="text-xs text-[#166970] dark:text-[#7fd4db] font-bold">
-                    صندوق {card.box} ({card.box === 1 ? 'يوم واحد' : card.box === 2 ? '3 أيام' : '7 أيام'}) · {card.skill}
+                    المجموعة {card.box} ({card.box === 1 ? 'يوم واحد' : card.box === 2 ? '3 أيام' : '7 أيام'}) · {card.skill}
                   </div>
                   <div className="font-bold text-sm text-slate-900 dark:text-white">
                     <MathText text={card.prompt} />
@@ -214,14 +259,14 @@ export function TrapRadarView() {
                     <button
                       type="button"
                       onClick={() => gradeLeitnerCard(card.questionId, true)}
-                      className="flex-1 min-h-[44px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                      className="flex-1 min-h-[42px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                     >
                       أتقنته (ترقية)
                     </button>
                     <button
                       type="button"
                       onClick={() => gradeLeitnerCard(card.questionId, false)}
-                      className="flex-1 min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold inline-flex items-center justify-center gap-1"
+                      className="flex-1 min-h-[42px] rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold inline-flex items-center justify-center gap-1"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       أحتاج مراجعة

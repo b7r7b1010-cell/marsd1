@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dices, Trophy, Flame, RotateCcw } from 'lucide-react';
+import { Dices, Trophy, Flame, RotateCcw, Medal } from 'lucide-react';
 import { SPEED_BANK, generateProceduralSpeedQuestion } from '../data/speedBank';
 import { fetchLeaderboard, submitSpeedScoreCloud } from '../services/supabase';
 import { useAppStore } from '../store/useAppStore';
@@ -8,6 +8,7 @@ import { GRADES } from '../utils/config';
 import { generateRandomNickname, shuffleArray } from '../utils/logic';
 import { playSfx, registerActiveTimer } from '../utils/runtime';
 import { MathText } from '../components/MathText';
+import { SelectField } from '../components/SelectField';
 import type { SpeedQuestion } from '../types';
 
 export function SpeedView() {
@@ -25,7 +26,7 @@ export function SpeedView() {
   const [timeLeft, setTimeLeft] = useState(60);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(0);
-  const [combo, setCombo] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [flash, setFlash] = useState<'none' | 'correct' | 'wrong'>('none');
   const [deck, setDeck] = useState<SpeedQuestion[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -75,7 +76,7 @@ export function SpeedView() {
     });
     if (ok) {
       qc.invalidateQueries({ queryKey: ['speed-leaderboard'] });
-      pushToast('تم تسجيل نتيجتك في لوحة الصدارة السحابية!', 'success');
+      pushToast('تم تسجيل نتيجتك في لوحة الشرف المباشرة!', 'success');
     } else {
       enqueueRetry({
         type: 'speed',
@@ -91,7 +92,7 @@ export function SpeedView() {
     setCursor(0);
     setScore(0);
     setAnswered(0);
-    setCombo(0);
+    setStreak(0);
     scoreRef.current = 0;
     answeredRef.current = 0;
     setTimeLeft(60);
@@ -127,11 +128,11 @@ export function SpeedView() {
     if (isRight) {
       scoreRef.current += 1;
       setScore(scoreRef.current);
-      setCombo((c) => c + 1);
+      setStreak((c) => c + 1);
       setFlash('correct');
       playSfx('correct', muted);
     } else {
-      setCombo(0);
+      setStreak(0);
       setFlash('wrong');
       playSfx('wrong', muted);
     }
@@ -143,8 +144,14 @@ export function SpeedView() {
     setCursor((c) => c + 1);
   };
 
+  const podiumSlots = [
+    { rank: 2, entry: leaderboard[1], height: 'h-20', tone: 'bg-slate-100 dark:bg-slate-800/80 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200' },
+    { rank: 1, entry: leaderboard[0], height: 'h-28', tone: 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 text-amber-950 dark:text-amber-100' },
+    { rank: 3, entry: leaderboard[2], height: 'h-16', tone: 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-300 dark:border-orange-700 text-orange-950 dark:text-orange-100' },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 scroll-mt-24">
       {confetti && (
         <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
           {Array.from({ length: 28 }).map((_, i) => (
@@ -163,60 +170,71 @@ export function SpeedView() {
       )}
 
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
           تحدي كسر الرقم القياسي (60 ثانية)
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-          80+ سؤال سرعة مع مولد مسائل لا نهائي وسلسلة Combo ولوحة صدارة سحابية حية.
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+          أكثر من 80 سؤال سرعة متجدد مع احتساب سلاسل الإجابات المتتالية ولوحة شرف مباشرة للمدرسة.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Game Card */}
         <div
-          className={`lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-6 transition-colors ${
+          className={`lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 sm:p-6 transition-colors ${
             flash === 'correct' ? 'animate-flash-correct' : flash === 'wrong' ? 'animate-flash-wrong' : ''
           }`}
         >
           {!playing && !done && (
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-900 dark:text-white block">
-                  اللقب في لوحة الصدارة
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    اللقب في لوحة الشرف
+                  </span>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={nickname}
+                      onChange={(e) => setNickname(e.target.value)}
+                      maxLength={40}
+                      className="flex-1 min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b1416] text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#166970]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setNickname(generateRandomNickname())}
+                      className="min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-[#166970] font-bold text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-700 dark:text-slate-200"
+                    >
+                      <Dices className="w-4 h-4" />
+                      عشوائي
+                    </button>
+                  </div>
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={nickname}
-                    onChange={(e) => setNickname(e.target.value)}
-                    maxLength={40}
-                    className="flex-1 min-h-[48px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b1416] text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setNickname(generateRandomNickname())}
-                    className="min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs inline-flex items-center gap-1.5"
+
+                <label className="space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    الصف الدراسي
+                  </span>
+                  <SelectField
+                    value={grade}
+                    onChange={(e) => setGrade(e.target.value)}
+                    aria-label="الصف الدراسي"
                   >
-                    <Dices className="w-4 h-4" />
-                    عشوائي
-                  </button>
-                </div>
+                    {GRADES.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
               </div>
-              <select
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
-                aria-label="الصف"
-                className="w-full min-h-[48px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b1416] text-sm"
-              >
-                {GRADES.map((g) => (
-                  <option key={g} value={g}>{g}</option>
-                ))}
-              </select>
+
               <button
                 type="button"
                 onClick={startGame}
-                className="w-full min-h-[54px] rounded-xl bg-[#d4af37] hover:bg-[#c19d2b] text-[#0a383c] font-bold text-base"
+                className="w-full min-h-[52px] rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white font-bold text-base transition-colors"
               >
-                ابدأ التحدي (60 ثانية)
+                انطلق الآن
               </button>
             </div>
           )}
@@ -224,14 +242,20 @@ export function SpeedView() {
           {playing && (
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-3">
-                <div className={`text-2xl font-extrabold tabular-nums ${timeLeft <= 10 ? 'text-red-600 animate-panic-pulse' : 'text-[#166970] dark:text-[#7fd4db]'}`}>
-                  00:{String(timeLeft).padStart(2, '0')}
+                <div
+                  className={`text-2xl font-extrabold tabular-nums ${
+                    timeLeft <= 10
+                      ? 'text-red-600 animate-panic-pulse'
+                      : 'text-[#166970] dark:text-[#7fd4db]'
+                  }`}
+                >
+                  <bdi dir="ltr">00:{String(timeLeft).padStart(2, '0')}</bdi>
                 </div>
                 <div className="flex items-center gap-4 text-sm font-bold tabular-nums">
-                  {combo >= 2 && (
-                    <span className="inline-flex items-center gap-1 text-[#b58f1a] dark:text-[#e7c85c]">
+                  {streak >= 2 && (
+                    <span className="inline-flex items-center gap-1 text-[#7a5e08] dark:text-[#f0d36e]">
                       <Flame className="w-4 h-4" />
-                      ×{combo}
+                      <bdi dir="ltr">×{streak}</bdi>
                     </span>
                   )}
                   <span>النقاط: {score}</span>
@@ -239,7 +263,9 @@ export function SpeedView() {
               </div>
 
               <div className="text-center py-6 px-3 rounded-xl bg-slate-50 dark:bg-[#0b1416] border border-slate-200 dark:border-slate-800">
-                <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">{currentQ.category}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  {currentQ.category}
+                </div>
                 <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
                   <MathText text={currentQ.prompt} />
                 </div>
@@ -261,7 +287,7 @@ export function SpeedView() {
           )}
 
           {done && (
-            <div className="text-center py-6 space-y-4">
+            <div className="text-center py-5 space-y-4">
               <Trophy className="w-12 h-12 mx-auto text-[#d4af37]" />
               <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
                 {score} إجابة صحيحة
@@ -272,7 +298,7 @@ export function SpeedView() {
               <button
                 type="button"
                 onClick={startGame}
-                className="min-h-[50px] px-7 rounded-xl bg-[#166970] text-white font-bold text-sm inline-flex items-center gap-2"
+                className="min-h-[48px] px-7 rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
               >
                 <RotateCcw className="w-4 h-4" />
                 جولة جديدة
@@ -281,23 +307,47 @@ export function SpeedView() {
           )}
         </div>
 
-        {/* Live Cloud Top-10 Leaderboard */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Trophy className="w-5 h-5 text-[#d4af37]" />
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">أفضل 10 أرقام قياسية</h2>
+        {/* Podium & Live School Leaderboard */}
+        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-[#d4af37]" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                لوحة شرف المدرسة
+              </h3>
+            </div>
+            <span className="text-xs text-slate-500 dark:text-slate-400">أفضل 10 أرقام</span>
           </div>
-          {leaderboard.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-8">
-              كن أول من يسجل رقماً قياسياً اليوم!
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {leaderboard.map((entry, idx) => (
-                <div key={entry.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+
+          {/* 1st / 2nd / 3rd Podium */}
+          <div className="grid grid-cols-3 gap-2 items-end pt-2">
+            {podiumSlots.map((slot) => (
+              <div key={slot.rank} className="flex flex-col items-center gap-1.5 text-center min-w-0">
+                <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate w-full">
+                  {slot.entry ? slot.entry.nickname : 'بانتظار بطل'}
+                </div>
+                <div
+                  className={`w-full ${slot.height} rounded-t-xl border flex flex-col items-center justify-center p-1.5 ${slot.tone}`}
+                >
+                  <Medal className="w-4 h-4 mb-0.5 shrink-0 opacity-80" />
+                  <span className="text-xs font-extrabold tabular-nums">
+                    المركز {slot.rank}
+                  </span>
+                  <span className="text-[11px] opacity-80 tabular-nums">
+                    {slot.entry ? `${slot.entry.score} نقطة` : '—'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {leaderboard.length > 3 ? (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 pt-1">
+              {leaderboard.slice(3).map((entry, idx) => (
+                <div key={entry.id} className="py-2 flex items-center justify-between gap-2 text-sm">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${idx < 3 ? 'bg-[#fcf8eb] text-[#8a6d14] dark:bg-[#2a230d] dark:text-[#e7c85c]' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
-                      {idx + 1}
+                    <span className="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      {idx + 4}
                     </span>
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 dark:text-white truncate">{entry.nickname}</div>
@@ -311,6 +361,12 @@ export function SpeedView() {
                 </div>
               ))}
             </div>
+          ) : (
+            <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
+              {leaderboard.length === 0
+                ? 'سجّل أول نتيجة اليوم واحجز المركز الأول في المنصة!'
+                : 'اكسب التحدي الآن لتنافس على المراكز المتقدمة.'}
+            </p>
           )}
         </div>
       </div>

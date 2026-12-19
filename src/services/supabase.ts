@@ -169,12 +169,34 @@ export async function logEmailDispatchCloud(payload: {
 }
 
 export async function getStudentChecklistCloud(
-  code: string
-): Promise<{ checkedIds: string[]; ok: boolean }> {
+  code: string,
+  pinHash?: string | null
+): Promise<{ checkedIds: string[]; ok: boolean; pinMismatch?: boolean; pinRequired?: boolean }> {
   if (!code.trim()) return { checkedIds: [], ok: true };
   try {
-    const { data, error } = await supabase.rpc('get_student_checklist', { p_code: code.trim() });
-    if (error || !data) return { checkedIds: [], ok: false };
+    let { data, error } = await supabase.rpc('get_student_checklist', {
+      p_code: code.trim(),
+      p_pin_hash: pinHash || null,
+    });
+    if (error && /function .* does not exist|Could not find the function/i.test(error.message || '')) {
+      const fallback = await supabase.rpc('get_student_checklist', { p_code: code.trim() });
+      data = fallback.data;
+      error = fallback.error;
+    }
+    if (error || !data) {
+      if (error && /PIN_MISMATCH/i.test(error.message || '')) {
+        return { checkedIds: [], ok: false, pinMismatch: true };
+      }
+      if (error && /PIN_REQUIRED/i.test(error.message || '')) {
+        return { checkedIds: [], ok: false, pinRequired: true };
+      }
+      return { checkedIds: [], ok: false };
+    }
+    if (typeof data === 'object' && !Array.isArray(data) && (data as { error?: string }).error) {
+      const errCode = String((data as { error?: string }).error);
+      if (errCode === 'PIN_MISMATCH') return { checkedIds: [], ok: false, pinMismatch: true };
+      if (errCode === 'PIN_REQUIRED') return { checkedIds: [], ok: false, pinRequired: true };
+    }
     const arr = Array.isArray(data)
       ? data
       : Array.isArray(data?.checked_ids)
@@ -188,17 +210,34 @@ export async function getStudentChecklistCloud(
 
 export async function upsertStudentChecklistCloud(
   code: string,
-  checkedIds: string[]
-): Promise<boolean> {
-  if (!code.trim()) return false;
+  checkedIds: string[],
+  opts?: { pinHash?: string | null; classSection?: string }
+): Promise<{ ok: boolean; pinMismatch?: boolean }> {
+  if (!code.trim()) return { ok: false };
   try {
-    const { error } = await supabase.rpc('upsert_student_checklist', {
+    let { data, error } = await supabase.rpc('upsert_student_checklist', {
       p_code: code.trim(),
       p_checked: checkedIds,
+      p_pin_hash: opts?.pinHash || null,
+      p_class_section: opts?.classSection || '',
     });
-    return !error;
+    if (error && /function .* does not exist|Could not find the function/i.test(error.message || '')) {
+      const fallback = await supabase.rpc('upsert_student_checklist', {
+        p_code: code.trim(),
+        p_checked: checkedIds,
+      });
+      data = fallback.data;
+      error = fallback.error;
+    }
+    if (error) {
+      return { ok: false, pinMismatch: /PIN_MISMATCH/i.test(error.message || '') };
+    }
+    if (data && typeof data === 'object' && (data as { error?: string }).error === 'PIN_MISMATCH') {
+      return { ok: false, pinMismatch: true };
+    }
+    return { ok: true };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 
@@ -374,10 +413,11 @@ export async function flushRetryQueueItem(item: RetryQueueItem): Promise<boolean
       return await logEmailDispatchCloud(item.payload as Parameters<typeof logEmailDispatchCloud>[0]);
     }
     if (item.type === 'checklist') {
-      return await upsertStudentChecklistCloud(
+      const res = await upsertStudentChecklistCloud(
         String(item.payload.code || ''),
         Array.isArray(item.payload.checkedIds) ? item.payload.checkedIds.map(String) : []
       );
+      return res.ok;
     }
     return true;
   } catch {

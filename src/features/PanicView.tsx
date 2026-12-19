@@ -64,12 +64,12 @@ export function PanicView() {
   const isFinalMinute = started && timeLeft <= 60;
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-5 max-w-3xl mx-auto scroll-mt-24">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
           محاكي الدقائق الخمس الأخيرة
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
           تدرّب على الهدوء واتخاذ القرار السريع تحت الضغط الحقيقي للوقت في قاعة قياس.
         </p>
       </div>
@@ -161,7 +161,7 @@ export function PanicView() {
           <button
             type="button"
             onClick={start}
-            className="min-h-[48px] px-6 rounded-xl bg-[#d4af37] text-[#0a383c] font-bold text-sm inline-flex items-center gap-2"
+            className="min-h-[48px] px-6 rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white font-bold text-sm inline-flex items-center gap-2"
           >
             <RotateCcw className="w-4 h-4" />
             أعد المحاكاة

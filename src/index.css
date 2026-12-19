@@ -11,6 +11,7 @@
   --color-gold: #d4af37;
   --color-gold-light: #f3e3a3;
   --color-gold-dark: #a8871e;
+  --color-gold-text: #7a5e08;
   --color-gold-bg: #fcf8eb;
   --color-ink: #1e293b;
   --font-display: "Cairo", system-ui, -apple-system, sans-serif;
@@ -22,6 +23,11 @@
     direction: rtl;
     font-family: var(--font-body);
     scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -29,7 +35,7 @@
   }
 
   .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   /* Isolate math & chemistry formulas safely inside RTL */
@@ -48,6 +54,53 @@
   /* Minimum comfortable touch target helper */
   button, a[role="button"], input[type="submit"] {
     touch-action: manipulation;
+  }
+
+  /* Custom LTR-progress slider for unambiguous 0% -> 100% fill */
+  input[type="range"].obs-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 9999px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"].obs-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid #166970;
+    box-shadow: 0 1px 4px rgba(10, 56, 60, 0.28);
+    transition: transform 0.12s ease;
+  }
+
+  input[type="range"].obs-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+  }
+
+  input[type="range"].obs-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid #166970;
+    box-shadow: 0 1px 4px rgba(10, 56, 60, 0.28);
+  }
+
+  input[type="range"].obs-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgba(22, 105, 112, 0.25);
+  }
+
+  input[type="range"].obs-slider-gold::-webkit-slider-thumb {
+    border-color: #a8871e;
+  }
+
+  input[type="range"].obs-slider-gold::-moz-range-thumb {
+    border-color: #a8871e;
   }
 }
 
