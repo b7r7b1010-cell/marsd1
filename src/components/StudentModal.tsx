@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Lock, UserCheck, X, Trash2 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
-import { CLASS_SECTIONS, GRADES } from '../utils/config';
+import { GRADES, getSectionsForGrade } from '../utils/config';
 import { generateStudentCode, hashPin } from '../utils/logic';
 import { SelectField } from './SelectField';
 
@@ -20,14 +20,25 @@ export function StudentModal({ open, onClose }: StudentModalProps) {
   const [classSection, setClassSection] = useState(student.classSection);
   const [pin, setPin] = useState('');
 
+  const availableSections = getSectionsForGrade(grade);
+
   useEffect(() => {
     if (open) {
+      const secs = getSectionsForGrade(student.grade);
       setName(student.name);
       setGrade(student.grade);
-      setClassSection(student.classSection);
+      setClassSection(secs.includes(student.classSection) ? student.classSection : secs[0]);
       setPin('');
     }
   }, [open, student.name, student.grade, student.classSection]);
+
+  const handleGradeChange = (nextGrade: string) => {
+    const nextSections = getSectionsForGrade(nextGrade);
+    setGrade(nextGrade);
+    if (!nextSections.includes(classSection)) {
+      setClassSection(nextSections[0]);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -125,7 +136,7 @@ export function StudentModal({ open, onClose }: StudentModalProps) {
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200">الصف الدراسي</span>
               <SelectField
                 value={grade}
-                onChange={(e) => setGrade(e.target.value)}
+                onChange={(e) => handleGradeChange(e.target.value)}
                 aria-label="الصف الدراسي"
               >
                 {GRADES.map((g) => (
@@ -139,11 +150,11 @@ export function StudentModal({ open, onClose }: StudentModalProps) {
             <label className="block space-y-1.5">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200">الشعبة</span>
               <SelectField
-                value={classSection}
+                value={availableSections.includes(classSection) ? classSection : availableSections[0]}
                 onChange={(e) => setClassSection(e.target.value)}
                 aria-label="الفصل أو الشعبة"
               >
-                {CLASS_SECTIONS.map((sec) => (
+                {availableSections.map((sec) => (
                   <option key={sec} value={sec}>
                     {`شعبة ${sec}`}
                   </option>

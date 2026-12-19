@@ -38,7 +38,7 @@ import {
   fetchEmailLogs,
   fetchTopTraps,
   fetchVisitsPage,
-  insertCustomQuestion,
+  insertCustomQuestionsBulk,
   supabase,
   updateAdminSettings,
 } from '../services/supabase';
@@ -306,13 +306,21 @@ export function AdminView() {
         return;
       }
 
-      let okCount = 0;
-      for (const row of parsed.rows) {
-        const ok = await insertCustomQuestion(row);
-        if (ok) okCount++;
-      }
+      const res = await insertCustomQuestionsBulk(parsed.rows);
       qc.invalidateQueries({ queryKey: ['custom-questions'] });
-      pushToast(`تم استيراد ${okCount} من ${parsed.rows.length} سؤالاً إلى السحابة.`, 'success');
+      if (res.count === 0) {
+        pushToast(
+          `فشل استيراد الأسئلة (0 من ${parsed.rows.length}): ${res.error || 'تحقق من سياسات الأمان (RLS) لجدول custom_questions.'}`,
+          'error'
+        );
+      } else if (res.count < parsed.rows.length) {
+        pushToast(
+          `تم استيراد ${res.count} من ${parsed.rows.length} سؤالاً. سبب فشل البقية: ${res.error || 'خطأ في الحفظ.'}`,
+          'warning'
+        );
+      } else {
+        pushToast(`تم استيراد ${res.count} من ${parsed.rows.length} سؤالاً إلى السحابة بنجاح.`, 'success');
+      }
     } catch {
       pushToast('حدث خطأ أثناء قراءة الملف.', 'error');
     }
@@ -350,13 +358,13 @@ export function AdminView() {
       pushToast('لا يمكن النشر للسحابة أثناء وضع المعاينة التجريبية.', 'warning');
       return;
     }
-    const ok = await insertCustomQuestion(draftQ);
-    if (ok) {
+    const res = await insertCustomQuestionsBulk([draftQ]);
+    if (res.ok) {
       setDraftQ(null);
       qc.invalidateQueries({ queryKey: ['custom-questions'] });
       pushToast('تم نشر السؤال المستخرج في بنك المدرسة السحابي!', 'success');
     } else {
-      pushToast('تعذّر حفظ السؤال. تحقق من صلاحيات المشرف.', 'error');
+      pushToast(`تعذّر حفظ السؤال: ${res.error || 'تحقق من صلاحيات المشرف.'}`, 'error');
     }
   };
 

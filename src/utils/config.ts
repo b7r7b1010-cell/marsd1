@@ -21,10 +21,23 @@ export const CLOUD_CONFIG = {
 
 export const GRADES = ['الأول الثانوي', 'الثاني الثانوي', 'الثالث الثانوي'] as const;
 
+export const CLASS_SECTIONS_BY_GRADE: Record<(typeof GRADES)[number], readonly string[]> = {
+  'الأول الثانوي': ['1/1', '1/2', '1/3', '1/4', '1/5', '1/6', '1/7', '1/8'],
+  'الثاني الثانوي': ['2/1', '2/2', '2/3', '2/4', '2/5', '2/6', '2/7', '2/8', '2/9'],
+  'الثالث الثانوي': ['3/1', '3/2', '3/3', '3/4', '3/5', '3/6', '3/7', '3/8', '3/9'],
+};
+
+export function getSectionsForGrade(grade: string): readonly string[] {
+  return (
+    CLASS_SECTIONS_BY_GRADE[grade as (typeof GRADES)[number]] ||
+    CLASS_SECTIONS_BY_GRADE['الثالث الثانوي']
+  );
+}
+
 export const CLASS_SECTIONS = [
-  '1/1', '1/2', '1/3', '1/4',
-  '2/1', '2/2', '2/3', '2/4',
-  '3/1', '3/2', '3/3', '3/4',
+  ...CLASS_SECTIONS_BY_GRADE['الأول الثانوي'],
+  ...CLASS_SECTIONS_BY_GRADE['الثاني الثانوي'],
+  ...CLASS_SECTIONS_BY_GRADE['الثالث الثانوي'],
 ] as const;
 
 export interface UniversityTemplate {

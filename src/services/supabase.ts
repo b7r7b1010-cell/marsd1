@@ -377,6 +377,60 @@ export async function fetchEmailLogs(): Promise<EmailLogEntry[]> {
   return data as EmailLogEntry[];
 }
 
+export interface InsertQuestionsResult {
+  ok: boolean;
+  count: number;
+  error?: string;
+}
+
+export async function insertCustomQuestionsBulk(rows: {
+  track: string;
+  category: string;
+  skill: string;
+  difficulty: string;
+  prompt: string;
+  options: string[];
+  correct: number;
+  trap: string;
+  explanation: string;
+}[]): Promise<InsertQuestionsResult> {
+  if (rows.length === 0) return { ok: true, count: 0 };
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session) {
+    return {
+      ok: false,
+      count: 0,
+      error: 'انتهت جلسة تسجيل دخول المشرف في المتصفح. سجّل الخروج ثم ادخل مجدداً.',
+    };
+  }
+
+  let insertedCount = 0;
+  let lastError: string | undefined;
+  const chunkSize = 50;
+
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize);
+    const { error } = await supabase.from('custom_questions').insert(chunk);
+    if (error) {
+      lastError = error.message || error.code || 'رفضت قاعدة البيانات عملية الإدراج.';
+      // Fallback row-by-row for this chunk so valid rows still succeed and exact error is captured
+      for (const row of chunk) {
+        const { error: rowErr } = await supabase.from('custom_questions').insert([row]);
+        if (!rowErr) insertedCount++;
+        else lastError = rowErr.message || rowErr.code || lastError;
+      }
+    } else {
+      insertedCount += chunk.length;
+    }
+  }
+
+  return {
+    ok: insertedCount > 0,
+    count: insertedCount,
+    error: insertedCount < rows.length ? lastError : undefined,
+  };
+}
+
 export async function insertCustomQuestion(q: {
   track: string;
   category: string;
@@ -388,8 +442,8 @@ export async function insertCustomQuestion(q: {
   trap: string;
   explanation: string;
 }): Promise<boolean> {
-  const { error } = await supabase.from('custom_questions').insert([q]);
-  return !error;
+  const res = await insertCustomQuestionsBulk([q]);
+  return res.ok;
 }
 
 export async function deleteCustomQuestion(id: string): Promise<boolean> {
