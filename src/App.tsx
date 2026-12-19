@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Contrast,
   User,
+  Lock,
 } from 'lucide-react';
 import { useAppStore } from './store/useAppStore';
 import { flushRetryQueueItem } from './services/supabase';
@@ -323,6 +324,17 @@ function AppShell() {
               <Maximize2 className="w-3.5 h-3.5" />
               وضع الكشك
             </button>
+            {!kioskMode && (
+              <button
+                type="button"
+                onClick={() => setRoute('admin')}
+                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#0f5257] dark:hover:text-[#7fd4db] inline-flex items-center gap-1 font-medium transition-colors"
+                title="دخول المشرفين والمرشدين"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>بوابة المشرف</span>
+              </button>
+            )}
           </div>
         </div>
       </footer>

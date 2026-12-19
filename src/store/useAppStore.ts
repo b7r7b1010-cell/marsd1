@@ -37,7 +37,7 @@ export const INITIAL_BADGES: StudentBadge[] = [
   { id: 'trap_breaker', title: 'كاسر الفخاخ', description: 'إكمال 3 تمارين كسر فخاخ التسرع بنجاح', xp: 150, earned: false },
   { id: 'hundred_hero', title: 'بطل المئة', description: 'تحقيق 90% فأعلى في الاختبار التشخيصي', xp: 250, earned: false },
   { id: 'calm_nerves', title: 'ثابت الأعصاب', description: 'إنهاء محاكي الدقائق الخمس الأخيرة بثبات', xp: 140, earned: false },
-  { id: 'mufakkir_master', title: 'متقن المفكر', description: 'إتمام مسار تجميعات ورقي المفكر (1446-1447هـ)', xp: 200, earned: false },
+  { id: 'mufakkir_master', title: 'متقن القدرات', description: 'تحقيق 75% فأعلى في اختبار القدرات العامة', xp: 200, earned: false },
 ];
 
 interface AppState {

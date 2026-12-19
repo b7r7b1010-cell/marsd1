@@ -12,7 +12,7 @@ export type RouteId =
   | 'admin'
   | 'shared';
 
-export type TrackId = 'all' | 'mufakkir' | 'qudurat' | 'tahsili';
+export type TrackId = 'all' | 'qudurat' | 'quant' | 'verbal' | 'tahsili';
 export type QuestionCategory = 'quant' | 'verbal' | 'math' | 'physics' | 'chemistry' | 'biology';
 export type DifficultyLevel = 'سهل' | 'متوسط' | 'متقدم';
 

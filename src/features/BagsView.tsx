@@ -191,14 +191,8 @@ export function BagsView() {
             {receipt.status === 'queued_unverified' && <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />}
             {receipt.status === 'failed' && <XCircle className="w-5 h-5 shrink-0 mt-0.5" />}
             <div>
-              <div className="font-bold">
-                {receipt.status === 'delivered'
-                  ? 'حالة التسليم: تم التسليم بنجاح'
-                  : receipt.status === 'queued_unverified'
-                    ? 'حالة التسليم: الطلب قيد الانتظار (غير مؤكد بعد)'
-                    : 'حالة التسليم: تعذّر الإرسال'}
-              </div>
-              <div className="text-xs mt-1 leading-relaxed">{receipt.detail}</div>
+              <div className="font-bold">{receipt.studentTitle}</div>
+              <div className="text-xs mt-1 leading-relaxed">{receipt.studentMessage}</div>
             </div>
           </div>
         )}

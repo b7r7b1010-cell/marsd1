@@ -29,12 +29,14 @@ import {
   BookOpen,
   Compass,
   FlaskConical,
+  Sigma,
 } from 'lucide-react';
-import { BUILTIN_QUESTIONS, filterQuestionsByTrack } from '../data';
+import {
+  BUILTIN_QUESTIONS,
+  getTrackCounts,
+  selectBalancedQuizQuestions,
+} from '../data';
 import { DEFAULT_BAGS } from '../data/duelCards';
-import { MUFAKKIR_BANK } from '../data/mufakkirBank';
-import { QUDURAT_BANK } from '../data/quduratBank';
-import { TAHSILI_BANK } from '../data/tahsiliBank';
 import { useAppStore } from '../store/useAppStore';
 import {
   createSharedReportCloud,
@@ -45,7 +47,7 @@ import {
 } from '../services/supabase';
 import { requestSocraticHint, requestTrapTutor } from '../services/ai';
 import { dispatchBagEmail } from '../services/mailer';
-import { evaluateDiagnostic, shuffleArray, shuffleQuestionOptions } from '../utils/logic';
+import { evaluateDiagnostic, shuffleQuestionOptions } from '../utils/logic';
 import { playSfx, speakArabic } from '../utils/runtime';
 import { MathText } from '../components/MathText';
 import { GeometrySvg } from '../components/GeometrySvg';
@@ -70,7 +72,7 @@ export function DiagnosticView() {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [track, setTrack] = useState<TrackId>(diagnosticTrack);
-  const [questionCount, setQuestionCount] = useState<5 | 8>(5);
+  const [questionCount, setQuestionCount] = useState<5 | 8 | 10>(5);
   const [quiz, setQuiz] = useState<ShuffledQuestion[] | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -103,9 +105,10 @@ export function DiagnosticView() {
     [customQuestions]
   );
 
+  const trackCounts = useMemo(() => getTrackCounts(allQuestions), [allQuestions]);
+
   const startQuiz = () => {
-    const pool = filterQuestionsByTrack(allQuestions, track);
-    const chosen = shuffleArray(pool).slice(0, Math.min(questionCount, pool.length));
+    const chosen = selectBalancedQuizQuestions(allQuestions, track, questionCount);
     const prepared = chosen.map((q) => shuffleQuestionOptions(q));
     setQuiz(prepared);
     setCurrentIndex(0);
@@ -196,17 +199,25 @@ export function DiagnosticView() {
     playSfx('win', muted);
 
     if (evalRes.scorePercent >= 90) awardBadge('hundred_hero');
-    if (track === 'mufakkir') awardBadge('mufakkir_master');
+    if (track === 'qudurat' && evalRes.scorePercent >= 75) awardBadge('mufakkir_master');
     if (quiz.some((q) => q.skill === 'المقارنة الكمية' && answers[q.id] === q.displayCorrect)) {
       awardBadge('comparison_sniper');
     }
+
+    const trackLabelMap: Record<TrackId, string> = {
+      qudurat: 'القدرات العامة',
+      quant: 'القسم الكمي',
+      verbal: 'القسم اللفظي',
+      tahsili: 'التحصيلي العلمي',
+      all: 'شامل',
+    };
 
     const visitPayload = {
       name: student.name || 'طالب زائر',
       code: student.code,
       grade: student.grade,
       classSection: student.classSection,
-      service: `تشخيصي (${track === 'mufakkir' ? 'ورقي المفكر' : track === 'qudurat' ? 'القدرات' : track === 'tahsili' ? 'التحصيلي' : 'شامل'})`,
+      service: `تشخيصي (${trackLabelMap[track]})`,
       scoreNum: evalRes.scorePercent,
       scoreLabel: `${evalRes.correctCount}/${evalRes.total}`,
       traps: evalRes.trapsHit.join('، '),
@@ -255,18 +266,12 @@ export function DiagnosticView() {
       settings: publicSettings,
     });
     setMailSending(false);
-    setMailStatus(
-      res.status === 'delivered'
-        ? `تم التسليم المؤكد: ${res.detail}`
-        : res.status === 'queued_unverified'
-          ? `في قائمة الانتظار (غير مؤكد): ${res.detail}`
-          : `فشل الإرسال: ${res.detail}`
-    );
+    setMailStatus(`${res.studentTitle}: ${res.studentMessage}`);
   };
 
-  // Setup Screen — compact 2-column above-the-fold layout
+  // Setup Screen — 2x2 Qiyas tracks + compact comprehensive card
   if (!quiz && !finished) {
-    const trackCards: {
+    const primaryTrackCards: {
       id: TrackId;
       label: string;
       desc: string;
@@ -274,36 +279,47 @@ export function DiagnosticView() {
       icon: typeof Layers;
     }[] = [
       {
-        id: 'all',
-        label: 'التشخيصي الشامل',
-        desc: 'مزيج متوازن من الكمي واللفظي والتحصيلي.',
-        count: allQuestions.length,
-        icon: Layers,
-      },
-      {
-        id: 'mufakkir',
-        label: 'تجميعات ورقي المفكر',
-        desc: 'مقارنات كمية وهندسة واستيعاب مقروء.',
-        count: MUFAKKIR_BANK.length,
+        id: 'qudurat',
+        label: 'القدرات العامة',
+        desc: 'اختبار متوازن يشمل القسمين الكمي واللفظي معاً.',
+        count: trackCounts.qudurat,
         icon: Compass,
       },
       {
-        id: 'qudurat',
-        label: 'القدرات العامة',
-        desc: 'النسب والتناظر اللفظي والخطأ السياقي.',
-        count: QUDURAT_BANK.length,
+        id: 'quant',
+        label: 'القسم الكمي',
+        desc: 'جبر، هندسة، نسب وتناسب، ومقارنات كمية.',
+        count: trackCounts.quant,
+        icon: Sigma,
+      },
+      {
+        id: 'verbal',
+        label: 'القسم اللفظي',
+        desc: 'تناظر لفظي، خطأ سياقي، إكمال جمل، واستيعاب مقروء.',
+        count: trackCounts.verbal,
         icon: BookOpen,
       },
       {
         id: 'tahsili',
         label: 'التحصيلي العلمي',
-        desc: 'رياضيات وفيزياء وكيمياء وأحياء.',
-        count: TAHSILI_BANK.length,
+        desc: 'رياضيات، فيزياء، كيمياء، وأحياء.',
+        count: trackCounts.tahsili,
         icon: FlaskConical,
       },
     ];
 
-    const selectedTrackMeta = trackCards.find((t) => t.id === track) || trackCards[0];
+    const allCard = {
+      id: 'all' as TrackId,
+      label: 'التشخيصي الشامل (قدرات + تحصيلي)',
+      desc: 'مزيج متوازن من القسم الكمي واللفظي والتحصيلي العلمي.',
+      count: trackCounts.all,
+      icon: Layers,
+    };
+
+    const selectedTrackMeta =
+      track === 'all'
+        ? allCard
+        : primaryTrackCards.find((t) => t.id === track) || primaryTrackCards[0];
 
     return (
       <div className="space-y-5 scroll-mt-24">
@@ -320,11 +336,11 @@ export function DiagnosticView() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Right Column: Compact Track Cards */}
+          {/* Right Column: 2x2 Track Grid + Compact Comprehensive Track */}
           <section className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-3.5">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">اختر المسار التدريبي</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {trackCards.map((t) => {
+              {primaryTrackCards.map((t) => {
                 const Icon = t.icon;
                 const active = track === t.id;
                 return (
@@ -356,7 +372,7 @@ export function DiagnosticView() {
                           {t.count}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug truncate">
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
                         {t.desc}
                       </p>
                     </div>
@@ -364,19 +380,53 @@ export function DiagnosticView() {
                 );
               })}
             </div>
+
+            {/* Compact Full-Width Comprehensive Option */}
+            <button
+              type="button"
+              onClick={() => setTrack('all')}
+              className={`w-full text-right rounded-xl border px-4 py-3.5 transition-colors flex items-center gap-3 ${
+                track === 'all'
+                  ? 'border-[#166970] bg-[#eef7f8] dark:bg-[#132c30] ring-1 ring-[#166970]'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0b1416] hover:border-[#166970]'
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  track === 'all'
+                    ? 'bg-[#166970] text-white'
+                    : 'bg-white dark:bg-[#101d21] border border-slate-200 dark:border-slate-700 text-[#166970] dark:text-[#7fd4db]'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    {allCard.label}
+                  </span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#101d21] border border-slate-200 dark:border-slate-700 text-[#0f5257] dark:text-[#7fd4db] tabular-nums shrink-0">
+                    {allCard.count}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  {allCard.desc}
+                </p>
+              </div>
+            </button>
           </section>
 
-          {/* Left Column: Question Count & Primary CTA (Always Above the Fold) */}
+          {/* Left Column: Question Count (5 / 8 / 10) & Primary CTA */}
           <section className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-5 space-y-4">
             <div className="space-y-2.5">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">عدد الأسئلة</h2>
-              <div className="grid grid-cols-2 gap-2.5">
-                {([5, 8] as const).map((n) => (
+              <div className="grid grid-cols-3 gap-2">
+                {([5, 8, 10] as const).map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setQuestionCount(n)}
-                    className={`min-h-[46px] px-4 rounded-xl border text-sm font-bold transition-colors tabular-nums ${
+                    className={`min-h-[46px] px-2 rounded-xl border text-sm font-bold transition-colors tabular-nums ${
                       questionCount === n
                         ? 'bg-[#166970] text-white border-[#166970]'
                         : 'bg-slate-50 dark:bg-[#0b1416] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#166970]'
@@ -609,12 +659,6 @@ export function DiagnosticView() {
           <span>{currentQ.skill}</span>
           <span aria-hidden="true"> · </span>
           <span>{currentQ.difficulty}</span>
-          {currentQ.source && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span>{currentQ.source}</span>
-            </>
-          )}
         </div>
         <div className="flex items-center gap-1.5">
           {quiz.map((q, idx) => {

@@ -10,9 +10,7 @@ import {
   Radar,
   Trophy,
 } from 'lucide-react';
-import { MUFAKKIR_BANK } from '../data/mufakkirBank';
-import { QUDURAT_BANK } from '../data/quduratBank';
-import { TAHSILI_BANK } from '../data/tahsiliBank';
+import { BUILTIN_QUESTIONS, getTrackCounts } from '../data';
 import { SPEED_BANK } from '../data/speedBank';
 import { DUEL_CARDS, PANIC_BANK } from '../data/duelCards';
 import { useAppStore } from '../store/useAppStore';
@@ -42,8 +40,7 @@ export function HomeView() {
     staleTime: 120_000,
   });
 
-  const diagTotal =
-    MUFAKKIR_BANK.length + QUDURAT_BANK.length + TAHSILI_BANK.length + customQuestions.length;
+  const diagTotal = getTrackCounts([...BUILTIN_QUESTIONS, ...customQuestions]).all;
   const grandTotal = diagTotal + SPEED_BANK.length + DUEL_CARDS.length + PANIC_BANK.length;
   const topTrap = traps[0]?.trap_name || stats?.top_trap || 'إهمال الجذر السالب';
   const earnedBadges = badges.filter((b) => b.earned).length;

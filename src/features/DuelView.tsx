@@ -87,7 +87,7 @@ export function DuelView() {
             حلبة التحدي الثنائية (ساعة الشطرنج)
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-            منافسة مباشرة بين طالبين · دقيقة ونصف لكل لاعب · 22 بطاقة من المفكر والقدرات والتحصيلي.
+            منافسة مباشرة بين طالبين · دقيقة ونصف لكل لاعب · 22 بطاقة من القدرات والتحصيلي.
           </p>
         </div>
         <button
@@ -150,7 +150,9 @@ export function DuelView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[#166970] dark:text-[#7fd4db]">
             <Swords className="w-4 h-4" />
-            <span>بطاقة {cardIdx + 1} / {DUEL_CARDS.length} · {card.track} · {card.difficulty}</span>
+            <span>
+              بطاقة {cardIdx + 1} / {DUEL_CARDS.length} · {card.track === 'المفكر' ? 'القدرات' : card.track} · {card.difficulty}
+            </span>
           </div>
           <div className="flex gap-2">
             <button

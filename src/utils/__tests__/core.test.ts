@@ -5,7 +5,16 @@ import {
   parseQuestionsCsv,
   shuffleQuestionOptions,
 } from '../logic';
-import { BUILTIN_QUESTIONS, findTrapQuestions } from '../../data';
+import {
+  BUILTIN_QUESTIONS,
+  filterQuestionsByTrack,
+  findTrapQuestions,
+  getTrackCounts,
+  isQuantQuestion,
+  isTahsiliQuestion,
+  isVerbalQuestion,
+  selectBalancedQuizQuestions,
+} from '../../data';
 import type { QuestionItem } from '../../types';
 
 describe('Fisher-Yates shuffle & lockOrder', () => {
@@ -108,5 +117,47 @@ describe('RFC-4180 PapaParse CSV import with Arabic commas & LaTeX', () => {
     expect(rows[0].prompt).toContain('$f(x) = 3x^2 + 5x$');
     expect(rows[0].options[0]).toBe('$6x+5$');
     expect(rows[0].correct).toBe(0);
+  });
+});
+
+describe('Unified Qiyas tracks (all, qudurat, quant, verbal, tahsili)', () => {
+  it('merges mufakkirBank into quant/verbal with exact dynamic totals', () => {
+    const counts = getTrackCounts(BUILTIN_QUESTIONS);
+    expect(counts.quant).toBe(27);
+    expect(counts.verbal).toBe(15);
+    expect(counts.qudurat).toBe(counts.quant + counts.verbal);
+    expect(counts.qudurat).toBe(42);
+    expect(counts.tahsili).toBe(20);
+    expect(counts.all).toBe(counts.qudurat + counts.tahsili);
+    expect(counts.all).toBe(62);
+  });
+
+  it('filters each track purely without mixing quant, verbal, or tahsili', () => {
+    expect(filterQuestionsByTrack(BUILTIN_QUESTIONS, 'quant').every(isQuantQuestion)).toBe(true);
+    expect(filterQuestionsByTrack(BUILTIN_QUESTIONS, 'verbal').every(isVerbalQuestion)).toBe(true);
+    expect(filterQuestionsByTrack(BUILTIN_QUESTIONS, 'tahsili').every(isTahsiliQuestion)).toBe(true);
+    expect(filterQuestionsByTrack(BUILTIN_QUESTIONS, 'qudurat').length).toBe(42);
+    expect(filterQuestionsByTrack(BUILTIN_QUESTIONS, 'all').length).toBe(62);
+  });
+
+  it('selects balanced 50/50 questions for qudurat and mixed pools for all', () => {
+    const q10 = selectBalancedQuizQuestions(BUILTIN_QUESTIONS, 'qudurat', 10, () => 0.42);
+    expect(q10).toHaveLength(10);
+    expect(q10.filter(isQuantQuestion)).toHaveLength(5);
+    expect(q10.filter(isVerbalQuestion)).toHaveLength(5);
+
+    const all10 = selectBalancedQuizQuestions(BUILTIN_QUESTIONS, 'all', 10, () => 0.42);
+    expect(all10).toHaveLength(10);
+    expect(all10.filter(isQuantQuestion).length).toBeGreaterThanOrEqual(3);
+    expect(all10.filter(isVerbalQuestion).length).toBeGreaterThanOrEqual(3);
+    expect(all10.filter(isTahsiliQuestion).length).toBeGreaterThanOrEqual(3);
+
+    const quantOnly = selectBalancedQuizQuestions(BUILTIN_QUESTIONS, 'quant', 8, () => 0.3);
+    expect(quantOnly).toHaveLength(8);
+    expect(quantOnly.every(isQuantQuestion)).toBe(true);
+
+    const verbalOnly = selectBalancedQuizQuestions(BUILTIN_QUESTIONS, 'verbal', 8, () => 0.3);
+    expect(verbalOnly).toHaveLength(8);
+    expect(verbalOnly.every(isVerbalQuestion)).toBe(true);
   });
 });
