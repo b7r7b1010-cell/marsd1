@@ -1,0 +1,20 @@
+{
+  "name": "مرصد القدرات والتحصيلي — ثانوية الأمير عبدالمجيد الأولى",
+  "short_name": "مرصد القدرات",
+  "description": "منصة تعليمية تفاعلية لطلاب ثانوية الأمير عبدالمجيد الأولى بجدة للقدرات العامة والتحصيلي العلمي (قياس).",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1416",
+  "theme_color": "#166970",
+  "icons": [
+    {
+      "src": "https://salogos.b-cdn.net/logos/svg/1774895141785-5zgexuf8.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
