@@ -280,6 +280,157 @@ export function exportCsvWithBom(filename: string, headers: string[], rows: (str
   URL.revokeObjectURL(url);
 }
 
+export const QUESTION_TEMPLATE_HEADERS = [
+  'track',
+  'category',
+  'skill',
+  'difficulty',
+  'prompt',
+  'option_a',
+  'option_b',
+  'option_c',
+  'option_d',
+  'correct',
+  'trap',
+  'explanation',
+] as const;
+
+export function buildQuestionsTemplateRows(): Record<(typeof QUESTION_TEMPLATE_HEADERS)[number], string | number>[] {
+  return [
+    {
+      track: 'qudurat',
+      category: 'quant',
+      skill: 'النسب المئوية والتناسب',
+      difficulty: 'سهل',
+      prompt: 'ما قيمة $20\\%$ من العدد $250$؟',
+      option_a: '25',
+      option_b: '40',
+      option_c: '50',
+      option_d: '60',
+      correct: 2,
+      trap: 'القسمة الخاطئة على 10',
+      explanation: '$\\frac{20}{100} \\times 250 = 50$.',
+    },
+    {
+      track: 'qudurat',
+      category: 'verbal',
+      skill: 'التناظر اللفظي',
+      difficulty: 'متوسط',
+      prompt: 'اختر العلاقة المماثلة: «سفينة : بحر»',
+      option_a: 'طائرة : سماء',
+      option_b: 'سيارة : محرك',
+      option_c: 'قلم : حبر',
+      option_d: 'باب : خشب',
+      correct: 0,
+      trap: 'عكس اتجاه العلاقة',
+      explanation: 'السفينة تتحرك في البحر، كما أن الطائرة تتحرك في السماء.',
+    },
+    {
+      track: 'tahsili',
+      category: 'math',
+      skill: 'التفاضل',
+      difficulty: 'سهل',
+      prompt: 'إذا كانت $f(x) = 3x^2 + 4x$ فأوجد $f\'(x)$:',
+      option_a: '$3x + 4$',
+      option_b: '$6x + 4$',
+      option_c: '$6x$',
+      option_d: '$x^3 + 2x^2$',
+      correct: 1,
+      trap: 'نسيان ضرب الأس في المعامل',
+      explanation: 'مشتقة $3x^2$ هي $6x$ ومشتقة $4x$ هي $4$.',
+    },
+    {
+      track: 'tahsili',
+      category: 'physics',
+      skill: 'الكهرباء',
+      difficulty: 'متوسط',
+      prompt: 'ما مقدار التيار المار في مقاومة $5\\,\\Omega$ عند جهد $20\\text{ V}$؟',
+      option_a: '$2\\text{ A}$',
+      option_b: '$4\\text{ A}$',
+      option_c: '$15\\text{ A}$',
+      option_d: '$100\\text{ A}$',
+      correct: 1,
+      trap: 'الضرب بدل القسمة في قانون أوم',
+      explanation: 'حسب قانون أوم: $I = \\frac{V}{R} = \\frac{20}{5} = 4\\text{ A}$.',
+    },
+    {
+      track: 'tahsili',
+      category: 'chemistry',
+      skill: 'الأحماض والقواعد',
+      difficulty: 'سهل',
+      prompt: 'إذا كانت قيمة $\\text{pH} = 3$ فإن المحلول يُعدّ:',
+      option_a: 'قاعدياً قوياً',
+      option_b: 'متعادلاً',
+      option_c: 'حمضياً',
+      option_d: 'قاعدياً ضعيفاً',
+      correct: 2,
+      trap: 'الخلط بين الحمضي والقاعدي',
+      explanation: 'أي محلول قيمة $\\text{pH}$ له أقل من 7 يكون حمضياً.',
+    },
+    {
+      track: 'tahsili',
+      category: 'biology',
+      skill: 'الخلية',
+      difficulty: 'سهل',
+      prompt: 'أي العضيات التالية مسؤولة عن إنتاج الطاقة ($\\text{ATP}$) في الخلية؟',
+      option_a: 'الرايبوسومات',
+      option_b: 'الميتوكوندريا',
+      option_c: 'جهاز جولجي',
+      option_d: 'الفجوة العصارية',
+      correct: 1,
+      trap: 'الخلط مع مصنع البروتين',
+      explanation: 'الميتوكوندريا هي بيت الطاقة في الخلية وتُنتج $\\text{ATP}$.',
+    },
+  ];
+}
+
+export function downloadQuestionsTemplateExcel(format: 'xlsx' | 'xls' = 'xlsx') {
+  const rows = buildQuestionsTemplateRows();
+  const dataSheet = XLSX.utils.json_to_sheet(rows, {
+    header: [...QUESTION_TEMPLATE_HEADERS],
+  });
+  dataSheet['!cols'] = [
+    { wch: 11 }, // track
+    { wch: 12 }, // category
+    { wch: 22 }, // skill
+    { wch: 10 }, // difficulty
+    { wch: 46 }, // prompt
+    { wch: 20 }, // option_a
+    { wch: 20 }, // option_b
+    { wch: 20 }, // option_c
+    { wch: 20 }, // option_d
+    { wch: 8 },  // correct
+    { wch: 26 }, // trap
+    { wch: 44 }, // explanation
+  ];
+  dataSheet['!views'] = [{ rightToLeft: true }];
+
+  const guideRows = [
+    { العمود: 'track', الحالة: 'مطلوب', القيم_المعتمدة: 'qudurat أو tahsili (أو قدرات / تحصيلي)' },
+    { العمود: 'category', الحالة: 'مطلوب', القيم_المعتمدة: 'quant (كمي) | verbal (لفظي) | math | physics | chemistry | biology' },
+    { العمود: 'skill', الحالة: 'اختياري', القيم_المعتمدة: 'اسم المهارة مثل: المقارنة الكمية، التناظر اللفظي، التفاضل' },
+    { العمود: 'difficulty', الحالة: 'اختياري', القيم_المعتمدة: 'سهل | متوسط | متقدم' },
+    { العمود: 'prompt', الحالة: 'إلزامي', القيم_المعتمدة: 'نص السؤال (يمكن كتابة المعادلات داخل $...$)' },
+    { العمود: 'option_a', الحالة: 'إلزامي', القيم_المعتمدة: 'نص الخيار الأول (أ)' },
+    { العمود: 'option_b', الحالة: 'إلزامي', القيم_المعتمدة: 'نص الخيار الثاني (ب)' },
+    { العمود: 'option_c', الحالة: 'إلزامي', القيم_المعتمدة: 'نص الخيار الثالث (ج)' },
+    { العمود: 'option_d', الحالة: 'إلزامي', القيم_المعتمدة: 'نص الخيار الرابع (د)' },
+    { العمود: 'correct', الحالة: 'مطلوب', القيم_المعتمدة: '0 = option_a | 1 = option_b | 2 = option_c | 3 = option_d' },
+    { العمود: 'trap', الحالة: 'اختياري', القيم_المعتمدة: 'اسم فخ التسرع لربطه برادار الفخاخ' },
+    { العمود: 'explanation', الحالة: 'اختياري', القيم_المعتمدة: 'خطوات الحل المختصرة التي تظهر بعد الإجابة' },
+  ];
+  const guideSheet = XLSX.utils.json_to_sheet(guideRows);
+  guideSheet['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 62 }];
+  guideSheet['!views'] = [{ rightToLeft: true }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, dataSheet, 'questions');
+  XLSX.utils.book_append_sheet(wb, guideSheet, 'دليل القيم');
+
+  const filename = `marsd_questions_template.${format}`;
+  XLSX.writeFile(wb, filename, { bookType: format === 'xls' ? 'biff8' : 'xlsx' });
+}
+
 /**
  * SHA-256 hash helper for optional 4-digit emergency checklist PIN.
  */

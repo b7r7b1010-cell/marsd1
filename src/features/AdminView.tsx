@@ -46,7 +46,12 @@ import { requestExecutiveMemo, requestExtractQuestion } from '../services/ai';
 import { dispatchBagEmail } from '../services/mailer';
 import { useAppStore } from '../store/useAppStore';
 import { GRADES } from '../utils/config';
-import { exportCsvWithBom, parseQuestionsCsv, parseQuestionsExcel } from '../utils/logic';
+import {
+  downloadQuestionsTemplateExcel,
+  exportCsvWithBom,
+  parseQuestionsCsv,
+  parseQuestionsExcel,
+} from '../utils/logic';
 import { MathText } from '../components/MathText';
 import { ConfirmModal } from '../components/ToastHost';
 import type { ObservatoryKpis, QuestionItem } from '../types';
@@ -663,6 +668,35 @@ export function AdminView() {
               </div>
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleExtractImage} />
             </label>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101d21] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
+                قالب Excel الافتراضي للأسئلة (6 أمثلة + ورقة دليل القيم المعتمدة)
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                حمّل القالب بعناوين الحقول المعتمدة، عدّل الأمثلة وأضف أسئلتك ثم ارفعه عبر الاستيراد الجماعي أعلاه.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => downloadQuestionsTemplateExcel('xls')}
+                className="min-h-[40px] px-4 rounded-xl border border-[#166970] text-[#0f5257] dark:text-[#7fd4db] hover:bg-[#eef7f8] dark:hover:bg-[#153439] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span>تحميل قالب .xls</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadQuestionsTemplateExcel('xlsx')}
+                className="min-h-[40px] px-4 rounded-xl bg-[#0f5257] hover:bg-[#0a383c] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span>تحميل قالب .xlsx</span>
+              </button>
+            </div>
           </div>
 
           {draftQ && (

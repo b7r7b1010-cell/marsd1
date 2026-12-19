@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  QUESTION_TEMPLATE_HEADERS,
+  buildQuestionsTemplateRows,
   calculateWeightedRatio,
   evaluateDiagnostic,
   parseQuestionsCsv,
+  parseQuestionsExcel,
   shuffleQuestionOptions,
 } from '../logic';
+import * as XLSX from 'xlsx';
 import {
   BUILTIN_QUESTIONS,
   filterQuestionsByTrack,
@@ -159,5 +163,28 @@ describe('Unified Qiyas tracks (all, qudurat, quant, verbal, tahsili)', () => {
     const verbalOnly = selectBalancedQuizQuestions(BUILTIN_QUESTIONS, 'verbal', 8, () => 0.3);
     expect(verbalOnly).toHaveLength(8);
     expect(verbalOnly.every(isVerbalQuestion)).toBe(true);
+  });
+});
+
+describe('Excel question template (.xls / .xlsx)', () => {
+  it('round-trips all 6 sample rows through parseQuestionsExcel with zero errors', async () => {
+    const rows = buildQuestionsTemplateRows();
+    const sheet = XLSX.utils.json_to_sheet(rows, { header: [...QUESTION_TEMPLATE_HEADERS] });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'questions');
+    const bytes = XLSX.write(wb, { type: 'array', bookType: 'biff8' }) as ArrayBuffer;
+    const fakeFile = { arrayBuffer: async () => bytes } as unknown as File;
+
+    const parsed = await parseQuestionsExcel(fakeFile);
+    expect(parsed.errors).toHaveLength(0);
+    expect(parsed.rows).toHaveLength(6);
+    expect(parsed.rows.map((r) => r.category)).toEqual([
+      'quant',
+      'verbal',
+      'math',
+      'physics',
+      'chemistry',
+      'biology',
+    ]);
   });
 });
